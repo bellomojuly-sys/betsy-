@@ -52,6 +52,20 @@ def test_unclear_amount_asks_and_writes_no_stock():
     assert result["questions"] == ["How many litres of milk are left?"]
 
 
+def test_enough_with_a_number_in_the_message_is_not_trusted():
+    # The model said "enough" but the words contain a number: never skip an order on that.
+    result, _ = run(VONK, [item("tomatoes 1 box", "P-001", "enough")])
+    assert result["enough"] == []
+    assert result["stock"] == {}
+    assert len(result["questions"]) == 1
+
+
+def test_quantity_wins_over_enough():
+    result, _ = run(VONK, [item("tomatoes 1 box", "P-001", "enough", 1)])
+    assert result["stock"] == {"P-001": 1}
+    assert result["enough"] == []
+
+
 def test_count_without_number_asks():
     result, _ = run(VONK, [item("butter", "P-014", "count", None)])
     assert result["stock"] == {}

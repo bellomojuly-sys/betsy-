@@ -40,6 +40,10 @@ def main() -> None:
 
     print(f"Model:   {model_name()}  ({seconds:.1f} s)")
     print(f"Message: {text}\n")
+    print("What the model answered (before check):")
+    for it in result["parsed"].items:
+        print(f"  '{it.said}' -> {it.product_id}, quantity {it.quantity}, {it.status}")
+    print("\nAfter check:")
     print("Stock:")
     for pid, qty in result["stock"].items():
         print(f"  {pid}  {names[pid]}: {qty:g}")
