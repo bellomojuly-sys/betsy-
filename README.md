@@ -37,3 +37,27 @@ pip install -e ".[dev]"
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pytest
 ```
+
+Tests that need the real model are skipped until a model is configured (see below).
+
+## Local model (Ollama)
+
+1. Install Ollama from ollama.com and start it.
+2. Download a model: `ollama pull <model>`.
+3. Create a file `.env` in the repository root (it is not committed) with one line:
+
+   ```
+   BETSY_MODEL=<model>
+   ```
+
+4. Try the stock parser on a mock message:
+
+   ```bash
+   python -m betsy.try_parser bistro-vonk SM-V01
+   ```
+
+5. Run all tests, including the ones with the real model (`-s` prints the results):
+
+   ```bash
+   python -m pytest -s
+   ```

@@ -5,6 +5,8 @@ description = "An AI procurement assistant for independent restaurants (G01: one
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7",
+    "langgraph>=1.0",
+    "langchain-ollama>=1.0",
 ]
 
 [project.optional-dependencies]

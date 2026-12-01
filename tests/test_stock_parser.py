@@ -1,0 +1,96 @@
+"""Stock parser logic, tested with a fake model (no Ollama needed)."""
+
+from pathlib import Path
+
+import pytest
+
+from betsy.profile import load_profile
+from betsy.stock_parser import ParsedItem, ParsedMessage, build_parser, build_system_prompt
+
+ROOT = Path(__file__).resolve().parent.parent
+VONK = load_profile(ROOT / "data" / "profiles" / "bistro-vonk.json")
+KIEM = load_profile(ROOT / "data" / "profiles" / "cafe-kiem.json")
+
+
+class FakeModel:
+    """Returns a fixed answer and remembers what it was asked."""
+
+    def __init__(self, items: list[ParsedItem]):
+        self.answer = ParsedMessage(items=items)
+        self.calls: list = []
+
+    def invoke(self, messages):
+        self.calls.append(messages)
+        return self.answer
+
+
+def item(said, product_id, status, quantity=None, question=None):
+    return ParsedItem(said=said, product_id=product_id, status=status, quantity=quantity, question=question)
+
+
+def run(profile, items, message="test message"):
+    model = FakeModel(items)
+    return build_parser(profile, model).invoke({"message": message}), model
+
+
+def test_counts_become_stock():
+    result, _ = run(VONK, [item("tomatoes 1 box", "P-001", "count", 1), item("salmon 2kg", "P-010", "count", 2)])
+    assert result["stock"] == {"P-001": 1, "P-010": 2}
+    assert result["questions"] == []
+
+
+def test_out_is_zero_and_enough_is_listed():
+    result, _ = run(KIEM, [item("munt op", "C-009", "out"), item("melk genoeg", "C-003", "enough")])
+    assert result["stock"] == {"C-009": 0}
+    assert result["enough"] == ["C-003"]
+
+
+def test_unclear_amount_asks_and_writes_no_stock():
+    # FR-STK-02: missing quantity -> a question, no stock for that item.
+    result, _ = run(KIEM, [item("melk bijna op", "C-003", "unclear", question="How many litres of milk are left?")])
+    assert result["stock"] == {}
+    assert result["questions"] == ["How many litres of milk are left?"]
+
+
+def test_count_without_number_asks():
+    result, _ = run(VONK, [item("butter", "P-014", "count", None)])
+    assert result["stock"] == {}
+    assert len(result["questions"]) == 1
+
+
+def test_unknown_product_asks_and_writes_no_stock():
+    # FR-STK-02: unknown product -> a question, no stock.
+    result, _ = run(VONK, [item("the green stuff", None, "unclear", question="Salad mix or herbs?")])
+    assert result["stock"] == {}
+    assert result["questions"] == ["Salad mix or herbs?"]
+
+
+def test_invented_product_id_is_rejected():
+    # The model may answer with an ID that is not in this restaurant's catalog.
+    result, _ = run(VONK, [item("croissants 4", "C-005", "count", 4)])
+    assert result["stock"] == {}
+    assert len(result["questions"]) == 1
+
+
+def test_model_gets_system_prompt_with_catalog_and_the_message():
+    _, model = run(VONK, [], message="tomatoes 1 box")
+    (system, prompt), (human, text) = model.calls[0]
+    assert (system, human, text) == ("system", "human", "tomatoes 1 box")
+    assert "P-001 | Tomatoes | box 6 kg" in prompt
+
+
+@pytest.mark.parametrize("profile", [VONK, KIEM], ids=["vonk", "kiem"])
+def test_prompt_comes_from_the_profile(profile):
+    # FR-PRF-04: same code for every restaurant; only the profile changes.
+    prompt = build_system_prompt(profile)
+    assert all(p.id in prompt for p in profile.products)
+
+
+def test_no_restaurant_names_in_agent_code():
+    # FR-PRF-04: 0 restaurant names or IDs in agent code.
+    forbidden = ["vonk", "kiem", "r-vonk", "r-kiem"]
+    for path in (ROOT / "betsy").glob("*.py"):
+        if path.name == "try_parser.py":  # command-line helper: takes the restaurant as an argument
+            continue
+        text = path.read_text(encoding="utf-8").lower()
+        assert not any(word in text for word in forbidden), path.name
