@@ -56,7 +56,8 @@ class ParsedMessage(BaseModel):
 SYSTEM_PROMPT = """You read stock counts sent by restaurant staff and turn them into structured data.
 
 Rules:
-- Return one item for every product mentioned in the message.
+- Return one item for every product mentioned in the message. Staff often skip commas:
+  "apples 2 rice 1" is two items, one for apples and one for rice.
 - Map each item to one product from the catalog below, using its ID.
 - If a number is written next to the product, status is "count" and quantity is that number,
   in the product's catalog unit ("2kg" of a product sold per kg is 2; "1 box" of a product whose
@@ -71,11 +72,11 @@ Rules:
 
 Example with a different catalog (EX-1 | Apples | box 5 kg, EX-2 | Oat milk | litre,
 EX-3 | Rice | bag 5 kg, EX-4 | Lemons | box 5 kg):
-Message: "apples 2 boxes, oat milk ok, rice about 1, lemons almost gone, the red stuff 3"
+Message: "apples 2 boxes, oat milk ok rice about 1, lemons almost gone, the red stuff 3"
 Items:
 - said "apples 2 boxes" -> product_id EX-1, quantity 2, status count
 - said "oat milk ok" -> product_id EX-2, quantity null, status enough
-- said "rice about 1" -> product_id EX-3, quantity 1, status count
+- said "rice about 1" -> product_id EX-3, quantity 1, status count  (no comma before it: still its own item)
 - said "lemons almost gone" -> product_id EX-4, quantity null, status unclear,
   question "How many boxes of lemons are left?"
 - said "the red stuff 3" -> product_id null, quantity 3, status unclear,
