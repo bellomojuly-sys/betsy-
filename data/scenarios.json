@@ -24,7 +24,7 @@
     "id": "SC-03",
     "profile": "R-VONK",
     "input": "SM-V03",
-    "expect": "Parmesan and butter mapped; asks one question: does 'green stuff' mean salad mix or herbs?",
+    "expect": "Parmesan and butter mapped but no amount given (almost gone, few): asks how much is left of each and writes no stock for them; asks whether 'green stuff' means salad mix or herbs. Three questions, no stock written (owner decision 1 Dec 2026: vague amounts are always asked, as in SC-10)",
     "tests": [
       "FR-02"
     ]
