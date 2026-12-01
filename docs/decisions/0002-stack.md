@@ -63,3 +63,11 @@ supplier) and record it here.
 - G01 starts with a fixed stack.
 - To verify: approval without custom state code (G01), trace per step (G01/G03), model as configuration
   (G03), MCP (G02), G01 build within 4.5 h.
+
+## Update · 1 December 2026 (start of G01)
+
+- **Package manager: pip** with a virtual environment and `pyproject.toml`, because it is already
+  installed. Trade-off accepted: no lockfile, so versions are pinned with lower bounds only.
+- **Model for G01: a local model through Ollama** (free, runs on the owner's computer, no restaurant data
+  leaves the machine). The model stays one line of configuration; the comparison between models is done
+  in G03 as planned, and decides whether Ollama stays.

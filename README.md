@@ -7,14 +7,33 @@ from whom and when, and checks the invoices afterwards.
 The project is built one gate at a time. See [docs/ROADMAP.md](docs/ROADMAP.md) for the gates and
 their progress.
 
-## Current gate: G00 Foundations
+## Current gate: G01 One agent
 
-The stack has not been chosen yet, so this repository only contains the folders needed for G00.
-More folders are added when the gate that needs them starts.
+One agent, written in Python with LangGraph, that reads a stock message, proposes an order per
+supplier with a reason, and waits for the owner to approve, edit or reject it.
 
 ```
+betsy/           the agent code
+tests/           pytest tests
 docs/
   ROADMAP.md     gates and sub-phases (checklist)
   decisions/     Decision Log entries
-data/            mock restaurant profiles
+data/            mock restaurant profiles, events, supplier documents, scenarios
+```
+
+## Setup (once)
+
+Needs Python 3.11 or newer.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+```
+
+## Run the tests
+
+```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pytest
 ```
