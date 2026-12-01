@@ -1,6 +1,6 @@
 # Decision Log
 
-One file per decision, numbered in order: `0001-stack.md`, `0002-positioning.md`, ...
+One file per decision, numbered in order: `0001-niche.md`, `0002-stack.md`, ...
 
 Each entry answers:
 
@@ -10,8 +10,11 @@ Each entry answers:
 - **Why:** the reasons, including what was learned in the gate
 - **Consequences:** what this makes easier or harder
 
-Decisions planned for G00:
+Decisions so far (copies of the Notion pages, which stay the source of truth):
 
-- [ ] Stack (single agent in Python, LangGraph or other)
-- [ ] Positioning of Betsy (single site, neutral, explainable, configurable approval)
-- [ ] Why independent restaurants in Eindhoven
+| # | Decision | Gate | Date |
+| --- | --- | --- | --- |
+| [0001](0001-niche.md) | Which businesses does Betsy serve, and why independent restaurants in Eindhoven? | G00 | 16 Nov 2026 |
+| [0002](0002-stack.md) | Which stack does Betsy start with? (Python + LangGraph) | G00 | 30 Nov 2026 |
+
+Still to copy: positioning of Betsy ("What makes Betsy different from existing tools?", G00, 30 Nov).

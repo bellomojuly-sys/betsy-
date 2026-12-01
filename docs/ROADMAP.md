@@ -4,26 +4,26 @@ Copy of the Betsy plan in Notion (agreed 24 November 2026), which stays the sour
 Everything is built before the final portfolio of 15 January 2027, at most 12 hours a week.
 No work from 23 December 2026 to 4 January 2027.
 
-## G00 Foundations · 24–28 Nov 2026 · *in progress*
+## G00 Foundations · 24–28 Nov 2026 · *closed 30 Nov*
 
 Goal: choose a stack and be able to explain why.
 
 - [x] Requirements (24 Nov)
 - [x] Weekly hours: at most 12 (24 Nov)
 - [x] Plan and study method (24 Nov)
-- [ ] Decision Log: stack (single agent in Python, LangGraph or other)
-- [ ] Decision Log: positioning of Betsy (single site, neutral, explainable, configurable approval)
-- [ ] Decision Log: why independent restaurants in Eindhoven
+- [x] Decision Log: stack (single agent in Python, LangGraph or other)
+- [x] Decision Log: positioning of Betsy (single site, neutral, explainable, configurable approval)
+- [x] Decision Log: why independent restaurants in Eindhoven
 - [x] Niche card with real data + persona (25 Nov)
 - [x] Repo with docs/ROADMAP.md (25 Nov)
 - [x] Two mock restaurant profiles (25 Nov)
 
-## G01 One agent · 1–5 Dec 2026
+## G01 One agent · 1–5 Dec 2026 · *in progress*
 
 Goal: agent loop, tool calling, structured output, human approval.
 
-- [ ] Study: LLM call vs workflow vs agent; tool calling with JSON schema; structured output; the loop and when it stops; human approval
-- [ ] Explain back + check questions
+- [x] Study: LLM call vs workflow vs agent; tool calling with JSON schema; structured output; the loop and when it stops; human approval
+- [x] Explain back + check questions
 - [ ] Build: stock message parser
 - [ ] Build: order proposal per supplier with a reason; approve / edit / reject
 - [ ] Tests green, evidence saved, merged to main
