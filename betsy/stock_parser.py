@@ -8,9 +8,12 @@ It is a small LangGraph graph with two nodes:
 
 - parse: the model reads the message and answers in a fixed shape (ParsedMessage).
 - check: plain Python. It keeps only items that are certain; for anything unclear it writes
-  no stock and asks the owner a question instead.
+  no stock and asks the owner a question instead. It also checks that the model did not merge
+  two products into one item or drop a number from the message.
 """
 
+import re
+from collections import Counter
 from typing import Literal, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -111,6 +114,28 @@ class ParserState(TypedDict, total=False):
     questions: list[str]  # questions for the owner
 
 
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def numbers_in(text: str) -> list[float]:
+    """All numbers written in a text: "salmon 2kg cod 1,5" -> [2.0, 1.5]."""
+    return [float(n.replace(",", ".")) for n in NUMBER.findall(text)]
+
+
+def unread_parts(message: str, items: list[ParsedItem]) -> list[str]:
+    """Parts of the message whose number appears in no item: the model dropped them."""
+    left = Counter(numbers_in(message)) - Counter(n for it in items for n in numbers_in(it.said))
+    parts = []
+    for match in NUMBER.finditer(message):
+        value = float(match.group().replace(",", "."))
+        if left[value] > 0:
+            left[value] -= 1
+            before = message[: match.start()].rstrip().split()
+            word = before[-1] if before else ""
+            parts.append(f"{word} {match.group()}".strip())
+    return parts
+
+
 def build_parser(profile: Profile, model: StructuredModel):
     """Build the parser graph for one restaurant profile."""
     system_prompt = build_system_prompt(profile)
@@ -125,9 +150,13 @@ def build_parser(profile: Profile, model: StructuredModel):
         enough: list[str] = []
         questions: list[str] = []
 
-        for item in state["parsed"].items:
+        items = state["parsed"].items
+        for item in items:
             has_digit = any(ch.isdigit() for ch in item.said)
-            if item.product_id not in known_ids:
+            if len(numbers_in(item.said)) > 1:
+                # Two numbers in one item: the model merged two products ("salmon 2kg cod 1").
+                questions.append(f"I could not split '{item.said}'. How much is left of each product?")
+            elif item.product_id not in known_ids:
                 questions.append(item.question or f"Which product do you mean by '{item.said}'?")
             elif item.quantity is not None and item.quantity >= 0 and item.status in ("count", "enough"):
                 # A number given by the model counts, even if it also said "enough".
@@ -139,6 +168,10 @@ def build_parser(profile: Profile, model: StructuredModel):
             else:
                 # "unclear", or a count without a number: write no stock, ask instead.
                 questions.append(item.question or f"How much is left of '{item.said}'?")
+
+        # A number in the message that no item uses: the model dropped a product.
+        for part in unread_parts(state["message"], items):
+            questions.append(f"I could not read '{part}' in your message. Which product and how much?")
 
         return {"stock": stock, "enough": enough, "questions": questions}
 

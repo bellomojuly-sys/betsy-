@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from betsy.profile import load_profile
-from betsy.stock_parser import ParsedItem, ParsedMessage, build_parser, build_system_prompt
+from betsy.stock_parser import ParsedItem, ParsedMessage, build_parser, build_system_prompt, numbers_in
 
 ROOT = Path(__file__).resolve().parent.parent
 VONK = load_profile(ROOT / "data" / "profiles" / "bistro-vonk.json")
@@ -64,6 +64,33 @@ def test_quantity_wins_over_enough():
     result, _ = run(VONK, [item("tomatoes 1 box", "P-001", "enough", 1)])
     assert result["stock"] == {"P-001": 1}
     assert result["enough"] == []
+
+
+def test_merged_item_asks_and_writes_no_stock():
+    # The model merged two products into one item: write nothing for it, ask instead.
+    result, _ = run(VONK, [item("salmon 2kg cod 1", "P-010", "count", 2)], message="salmon 2kg cod 1")
+    assert result["stock"] == {}
+    assert result["questions"] == ["I could not split 'salmon 2kg cod 1'. How much is left of each product?"]
+
+
+def test_dropped_number_asks():
+    # The model returned salmon but forgot "cod 1": the unread number becomes a question.
+    result, _ = run(VONK, [item("salmon 2kg", "P-010", "count", 2)], message="salmon 2kg cod 1")
+    assert result["stock"] == {"P-010": 2}
+    assert result["questions"] == ["I could not read 'cod 1' in your message. Which product and how much?"]
+
+
+def test_all_numbers_read_gives_no_extra_question():
+    result, _ = run(
+        VONK,
+        [item("tomatoes 1 box", "P-001", "count", 1), item("mince 3", "P-009", "count", 3)],
+        message="tomatoes 1 box, mince 3",
+    )
+    assert result["questions"] == []
+
+
+def test_numbers_in_reads_decimal_comma():
+    assert numbers_in("melk nog 10 liter, kaas 1,5 kg") == [10.0, 1.5]
 
 
 def test_count_without_number_asks():
