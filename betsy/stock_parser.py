@@ -2,14 +2,15 @@
 
 Turns a free-text count such as "tomatoes 1 box, onions ok, salmon 2kg" into stock levels.
 
-It is a small LangGraph graph with two nodes:
+It is a small LangGraph graph with three nodes:
 
-    parse  ->  check
+    parse  ->  check  ->  flag
 
 - parse: the model reads the message and answers in a fixed shape (ParsedMessage).
 - check: plain Python. It keeps only items that are certain; for anything unclear it writes
   no stock and asks the owner a question instead. It also checks that the model did not merge
   two products into one item or drop a number from the message.
+- flag: plain Python. Marks every counted product at or below its reorder level (FR-STK-03).
 """
 
 import re
@@ -20,6 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
 from betsy.profile import Profile
+from betsy.stock_rules import LowStockFlag, below_reorder
 
 # ---------------------------------------------------------------------------
 # 1. The shape the model must answer in (structured output)
@@ -112,6 +114,7 @@ class ParserState(TypedDict, total=False):
     stock: dict[str, float]  # product_id -> amount left (only certain items)
     enough: list[str]  # product_ids reported as "enough": no number, no order needed
     questions: list[str]  # questions for the owner
+    flags: list[LowStockFlag]  # products at or below their reorder level
 
 
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
@@ -175,10 +178,15 @@ def build_parser(profile: Profile, model: StructuredModel):
 
         return {"stock": stock, "enough": enough, "questions": questions}
 
+    def flag(state: ParserState) -> ParserState:
+        return {"flags": below_reorder(profile, state["stock"])}
+
     graph = StateGraph(ParserState)
     graph.add_node("parse", parse)
     graph.add_node("check", check)
+    graph.add_node("flag", flag)
     graph.add_edge(START, "parse")
     graph.add_edge("parse", "check")
-    graph.add_edge("check", END)
+    graph.add_edge("check", "flag")
+    graph.add_edge("flag", END)
     return graph.compile()

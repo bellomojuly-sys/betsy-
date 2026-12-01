@@ -53,6 +53,9 @@ def main() -> None:
     print("Questions:")
     for q in result["questions"]:
         print(f"  - {q}")
+    print("\nBelow reorder level:")
+    for f in result["flags"]:
+        print(f"  {f.product_id}  {f.name}: stock {f.stock:g} <= reorder at {f.reorder_at} (par {f.par}, {f.supplier})")
 
 
 if __name__ == "__main__":
