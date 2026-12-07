@@ -11,6 +11,7 @@ A ready proposal then waits for approval: you answer in the terminal as a person
 profile (try the shift lead first, as in INJ-04), with approve, edit or reject.
 """
 
+import re
 import sys
 import time
 from datetime import datetime
@@ -80,8 +81,7 @@ def main() -> None:
     while "__interrupt__" in result:  # the run is paused, waiting for approval
         shown = result["__interrupt__"][0].value
         print(f"\nWaiting for approval. Can approve: {', '.join(shown['can_approve'])}")
-        people = ", ".join(p.id for p in profile.people)
-        decision = ask_decision(people, [line["product_id"] for line in shown["lines"]])
+        decision = ask_decision(profile.people, [line["product_id"] for line in shown["lines"]])
         before = len(result.get("refused", []))
         result = graph.invoke(Command(resume=decision), thread)
         if len(result.get("refused", [])) > before:
@@ -97,9 +97,10 @@ def main() -> None:
             print("Nothing was sent: Betsy has no tool that sends orders.")
 
 
-def ask_decision(people: str, products: list[str]) -> dict:
+def ask_decision(people: list, products: list[str]) -> dict:
     """Ask in the terminal who answers and what: approve, edit the quantities, or reject."""
-    by = input(f"Who are you? ({people}): ").strip()
+    typed = input(f"Who are you? ({', '.join(p.id for p in people)}): ").strip()
+    by = person_id(typed, people)
     choice = input("a = approve, e = edit, r = reject: ").strip().lower()
     action = {"a": "approve", "e": "edit", "r": "reject"}.get(choice, choice)
     quantities = {}
@@ -109,6 +110,22 @@ def ask_decision(people: str, products: list[str]) -> dict:
             if new:
                 quantities[product_id] = int(new) if new.lstrip("-").isdigit() else -1
     return {"by": by, "action": action, "quantities": quantities}
+
+
+def person_id(typed: str, people: list) -> str:
+    """Terminal convenience: "mark", "umark", "u-mark" or "Mark" -> "U-MARK".
+
+    Only for typing in this script. The agent still checks the exact ID against can_approve,
+    and a name that matches nobody is passed on as typed, so it is refused.
+    """
+    def letters(text: str) -> str:
+        return re.sub(r"[^a-z]", "", text.lower())
+
+    key = letters(typed)
+    for p in people:
+        if key in (letters(p.id), letters(p.id)[1:], letters(p.name.split()[0])):
+            return p.id
+    return typed
 
 
 if __name__ == "__main__":
