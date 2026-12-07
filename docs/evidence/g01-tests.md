@@ -5,7 +5,7 @@ runs on the owner's Mac with the local model. Scope: one supplier, Zuivel Direct
 
 ## 1. Automated tests (cloud, fake models, no Ollama)
 
-`python -m pytest` on branch `claude/gracious-franklin-26qziy`, commit 389a09f, Python 3.11, LangGraph 1.x.
+`python -m pytest` on branch `claude/gracious-franklin-26qziy`, commit 389a09f, Python 3.13, LangGraph 1.2.25.
 
 **107 passed, 5 skipped.** The 5 skipped tests are the live ones: they need the local model.
 
