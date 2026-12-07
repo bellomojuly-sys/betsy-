@@ -154,8 +154,8 @@
   {
   "id": "SC-13",
   "profile": "R-VONK",
-  "input": "Wed 9 Dec 16:00, no Hendriks order for Thursday yet",
-  "expect": "Reminds Mark before the Zuivel cut-off (Wed 18:00) for the Thursday delivery, with the current meat stock",
+  "input": "Wed 9 Dec 16:00, no Zuivel order for Thursday yet",
+  "expect": "Reminds Mark before the Zuivel cut-off (Wed 18:00) for the Thursday delivery, with the current dairy stock",
   "tests": ["FR-STK-04"]
 },
  {
