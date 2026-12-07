@@ -64,6 +64,7 @@ Goal: reach January with the theory already done (notes only).
 Goal: orchestration, memory, guardrails.
 
 - [ ] Study: supervisor pattern deep-dive; short and long-term memory; prompt injection and guardrails
+- [ ] Spike LangGraph vs CrewAI (2–3 h): build the same mini-flow (orchestrator → Stock → Purchasing) in both frameworks; compare lines of code, control over hand-offs between agents, trace readability, and ease of adding human approval → save as evidence and confirm or revise the stack Decision Log
 - [ ] Build: orchestrator + Stock, Purchasing, Receiving & invoice, Supplier agents
 - [ ] Build: memory table + guardrail
 - [ ] Team vs single agent on the evaluation set
