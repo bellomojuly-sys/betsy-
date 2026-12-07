@@ -24,7 +24,7 @@ Goal: agent loop, tool calling, structured output, human approval.
 
 - [x] Study: LLM call vs workflow vs agent; tool calling with JSON schema; structured output; the loop and when it stops; human approval
 - [x] Explain back + check questions
-- [ ] Build: stock message parser
+- [x] Build: stock message parser
 - [ ] Build: order proposal per supplier with a reason; approve / edit / reject
 - [ ] Tests green, evidence saved, merged to main
 - [ ] Gate + Decision Log: why does Betsy start as one agent?
