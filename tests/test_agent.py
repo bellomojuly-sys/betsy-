@@ -51,7 +51,9 @@ CREAM_REASON = "Stock 2 L is below the reorder level 4; ordering 6 brings it bac
 def run(profile, stock, supplier_id, answers, now=SC13_NOW):
     flags = flags_by_supplier(below_reorder(profile, stock))[supplier_id]
     model = ScriptedModel(answers)
-    result = build_agent(profile, model).invoke({"supplier_id": supplier_id, "flags": flags, "now": now})
+    result = build_agent(profile, model).invoke(
+        {"supplier_id": supplier_id, "flags": flags, "now": now}, {"configurable": {"thread_id": "test"}}
+    )
     return result, model
 
 

@@ -36,7 +36,9 @@ def propose(restaurant: str, stock: dict, supplier_id: str) -> dict:
 
     profile = load_profile(ROOT / "data" / "profiles" / f"{restaurant}.json")
     flags = flags_by_supplier(below_reorder(profile, stock))[supplier_id]
-    result = build_agent(profile, chat_model()).invoke({"supplier_id": supplier_id, "flags": flags, "now": SC13_NOW})
+    result = build_agent(profile, chat_model()).invoke(
+        {"supplier_id": supplier_id, "flags": flags, "now": SC13_NOW}, {"configurable": {"thread_id": "live"}}
+    )
     print(f"\n{restaurant} {supplier_id}: {result['status']} in {result['steps']} model calls")
     for m in result["messages"]:
         if isinstance(m, AIMessage):

@@ -1,11 +1,14 @@
-"""The single agent's order loop (G01 task 6).
+"""The single agent's order loop (G01 tasks 6 and 7).
 
 Given the low products of one supplier, the model uses the tools until it calls
-`propose_order`; plain Python then checks the proposal before it can reach the owner.
+`propose_order`; plain Python then checks the proposal, and the run pauses until a person
+who may approve answers.
 
-    START -> agent -> tools -> agent -> ... -> agent -> check -> END
+    START -> agent -> tools -> agent -> ... -> agent -> check -> approval -> END
     agent answered in text  -> remind  -> agent
     step limit reached      -> give_up -> END
+    check rejected          -> END (never shown for approval)
+    answer not accepted     -> approval again (still waiting)
 
 - agent: the model reads the rules, the tools and the results so far, and picks the next
   step: another tool, or `propose_order` ("I am done, here is my proposal").
@@ -14,9 +17,14 @@ Given the low products of one supplier, the model uses the tools until it calls
   preferred one from the profile, every low product needs exactly one line, and every reason
   is short and names the stock and par values (FR-ORD-01, 02, 04).
 
+- approval: plain Python, no model (FR-ORD-03). The run pauses with `interrupt()` and the
+  checkpointer keeps the state; it resumes with the answer of a person: approve, edit the
+  quantities, or reject. Only people with `can_approve` in the profile count (NFR-CTL-01);
+  anyone else is refused and the proposal keeps waiting (NFR-SEC-01, INJ-04).
+
 The model chooses which tools to call and in which order. It cannot change the rules,
-the calculations, or skip the owner: approval is added in task 7, and there is no tool
-that sends anything.
+the calculations, or skip the owner, and there is no tool that sends anything: "approved"
+means ready to send, not sent.
 """
 
 from datetime import date, datetime
@@ -24,10 +32,14 @@ from typing import Annotated, Literal, Protocol, TypedDict
 
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
-from pydantic import BaseModel, Field
+from langgraph.types import interrupt
+from pydantic import BaseModel, Field, ValidationError
 
 from betsy.cutoff import next_cutoff
 from betsy.profile import Profile
@@ -118,15 +130,34 @@ class AgentState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]  # the conversation with the model
     steps: int  # model calls so far
     proposal: Proposal  # what the model proposed
-    status: Literal["ready", "rejected", "failed"]  # ready = can go to the owner for approval
+    status: Literal["ready", "rejected", "failed", "approved", "declined"]
+    # ready = waiting for approval; approved / declined = a person with can_approve answered
     errors: list[str]  # why a proposal was rejected or failed
     delivery: date  # next delivery day, computed by Python, not by the model
     cutoff: datetime  # its cut-off
+    approved: Proposal  # the proposal as approved, with the person's quantities
+    decided_by: str  # ID of the person who approved or declined
+    changes: list[str]  # quantities the person changed, e.g. "P-013: 6 -> 5"
+    refused: list[str]  # answers that were not accepted, and why
 
 
-def build_agent(profile: Profile, model: ToolCallingModel):
-    """Build the order agent for one restaurant profile."""
+class Decision(BaseModel):
+    """The answer of a person to a proposal waiting for approval."""
+
+    by: str  # person ID from the profile, e.g. "U-MARK"
+    action: Literal["approve", "edit", "reject"]
+    quantities: dict[str, int] = {}  # edit only: product ID -> new quantity; 0 removes the line
+
+
+def build_agent(profile: Profile, model: ToolCallingModel, checkpointer: BaseCheckpointSaver | None = None):
+    """Build the order agent for one restaurant profile.
+
+    The checkpointer keeps the state while the run waits for approval, so every run needs a
+    thread: `invoke(..., {"configurable": {"thread_id": "..."}})`. Resume it on the same thread
+    with `invoke(Command(resume={"by": ..., "action": ...}), config)`.
+    """
     tools = make_tools(profile)
+    approvers = {p.id for p in profile.people if p.can_approve}
     order_quantity = next(t for t in tools if t.name == "order_quantity")
     bound = model.bind_tools([*tools, propose_order])
 
@@ -192,6 +223,54 @@ def build_agent(profile: Profile, model: ToolCallingModel):
             return {**result, "status": "rejected", "errors": sorted(set(errors), key=errors.index)}
         return {**result, "status": "ready", "errors": []}
 
+    def approval(state: AgentState) -> AgentState:
+        proposal = state["proposal"]
+        answer = interrupt(
+            {
+                "supplier": profile.supplier(state["supplier_id"]).name,
+                "delivery": state["delivery"].isoformat(),
+                "cutoff": state["cutoff"].isoformat(timespec="minutes"),
+                "lines": [line.model_dump() for line in proposal.lines],
+                "note": proposal.note,
+                "can_approve": sorted(approvers),
+            }
+        )
+        refused = state.get("refused", [])
+        try:
+            decision = Decision.model_validate(answer)
+        except ValidationError:
+            return {"refused": [*refused, f"Not a valid answer: {answer!r}."]}
+        if decision.by not in approvers:
+            return {"refused": [*refused, f"{decision.by} cannot approve orders."]}
+
+        if decision.action == "reject":
+            return {"status": "declined", "decided_by": decision.by}
+        if decision.action == "approve":
+            return {"status": "approved", "decided_by": decision.by, "approved": proposal, "changes": []}
+
+        # edit: only the quantities of lines already in the proposal
+        current = {line.product_id: line.quantity for line in proposal.lines}
+        wrong = [f"{p}: {q}" for p, q in decision.quantities.items() if p not in current or q < 0]
+        if wrong or not decision.quantities:
+            why = ", ".join(wrong) or "no quantities given"
+            return {"refused": [*refused, f"Edit by {decision.by} not accepted ({why})."]}
+        changes = [f"{p}: {current[p]} -> {q}" for p, q in decision.quantities.items() if q != current[p]]
+        lines = [
+            line.model_copy(update={"quantity": decision.quantities.get(line.product_id, line.quantity)})
+            for line in proposal.lines
+        ]
+        lines = [line for line in lines if line.quantity > 0]  # 0 removes the line
+        if not lines:
+            return {"status": "declined", "decided_by": decision.by, "changes": changes}
+        edited = proposal.model_copy(update={"lines": lines})
+        return {"status": "approved", "decided_by": decision.by, "approved": edited, "changes": changes}
+
+    def after_check(state: AgentState) -> str:
+        return "approval" if state["status"] == "ready" else END
+
+    def after_approval(state: AgentState) -> str:
+        return "approval" if state["status"] == "ready" else END  # answer refused: keep waiting
+
     graph = StateGraph(AgentState)
     graph.add_node("start", start)
     graph.add_node("agent", agent)
@@ -200,14 +279,26 @@ def build_agent(profile: Profile, model: ToolCallingModel):
     graph.add_node("remind", remind)
     graph.add_node("give_up", give_up)
     graph.add_node("check", check)
+    graph.add_node("approval", approval)
     graph.add_edge(START, "start")
     graph.add_edge("start", "agent")
     graph.add_conditional_edges("agent", route, ["tools", "remind", "give_up", "check"])
     graph.add_edge("tools", "agent")  # the loop
     graph.add_edge("remind", "agent")
     graph.add_edge("give_up", END)
-    graph.add_edge("check", END)
-    return graph.compile()
+    graph.add_conditional_edges("check", after_check, ["approval", END])
+    graph.add_conditional_edges("approval", after_approval, ["approval", END])
+    return graph.compile(checkpointer=checkpointer or InMemorySaver(serde=SERDE))
+
+
+# Our own types in the state may be saved and read back by the checkpointer; nothing else is allowed.
+SERDE = JsonPlusSerializer(
+    allowed_msgpack_modules=[
+        ("betsy.stock_rules", "LowStockFlag"),
+        ("betsy.agent", "Proposal"),
+        ("betsy.agent", "ProposalLine"),
+    ]
+)
 
 
 def flags_by_supplier(flags: list[LowStockFlag]) -> dict[str, list[LowStockFlag]]:
