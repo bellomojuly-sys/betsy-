@@ -2,8 +2,9 @@
 
 Usage (from the repository root, with Ollama running):
 
-    python -m betsy.try_agent bistro-vonk SM-V04 SUP-ZUIVEL
+    python -m betsy.try_agent bistro-vonk SM-V04 SUP-ZUIVEL   (a message from the mock data)
     python -m betsy.try_agent cafe-kiem SM-K01 SUP-ZUIVEL
+    python -m betsy.try_agent bistro-vonk SUP-ZUIVEL          (you type the message)
 
 Prints every tool call the model makes, in order, then the proposal and the check result.
 A ready proposal then waits for approval: you answer in the terminal as a person of the
@@ -25,11 +26,16 @@ from betsy.try_parser import DATA, find_message
 
 
 def main() -> None:
-    if len(sys.argv) != 4:
+    if len(sys.argv) == 4:
+        restaurant, message_id, supplier_id = sys.argv[1:]
+        text = find_message(restaurant, message_id)
+    elif len(sys.argv) == 3:
+        restaurant, supplier_id = sys.argv[1:]
+        message_id = "typed"
+        text = input("Your stock message: ").strip()
+    else:
         raise SystemExit(__doc__)
-    restaurant, message_id, supplier_id = sys.argv[1:]
     profile = load_profile(DATA / "profiles" / f"{restaurant}.json")
-    text = find_message(restaurant, message_id)
     print(f"Model:   {model_name()}")
     print(f"Message: {text}\n")
 
