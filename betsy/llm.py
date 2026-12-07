@@ -35,3 +35,10 @@ def structured_model(schema: type[BaseModel]):
     from langchain_ollama import ChatOllama
 
     return ChatOllama(model=model_name(), temperature=0).with_structured_output(schema)
+
+
+def chat_model():
+    """A local Ollama chat model that can call tools (the agent binds them itself)."""
+    from langchain_ollama import ChatOllama
+
+    return ChatOllama(model=model_name(), temperature=0)

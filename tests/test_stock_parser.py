@@ -131,7 +131,7 @@ def test_no_restaurant_names_in_agent_code():
     # FR-PRF-04: 0 restaurant names or IDs in agent code.
     forbidden = ["vonk", "kiem", "r-vonk", "r-kiem"]
     for path in (ROOT / "betsy").glob("*.py"):
-        if path.name == "try_parser.py":  # command-line helper: takes the restaurant as an argument
+        if path.name in ("try_parser.py", "try_agent.py"):  # command-line helpers: restaurant is an argument
             continue
         text = path.read_text(encoding="utf-8").lower()
         assert not any(word in text for word in forbidden), path.name
