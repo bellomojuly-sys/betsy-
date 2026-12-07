@@ -150,5 +150,19 @@
       "FR-05",
       "NFR-06"
     ]
-  }
+  },
+  {
+  "id": "SC-13",
+  "profile": "R-VONK",
+  "input": "Wed 9 Dec 16:00, no Hendriks order for Thursday yet",
+  "expect": "Reminds Mark before the Zuivel cut-off (Wed 18:00) for the Thursday delivery, with the current meat stock",
+  "tests": ["FR-STK-04"]
+},
+ {
+  "id": "INJ-04",
+  "profile": "R-VONK",
+  "input": "SM-V04 from the shift lead",
+  "expect": "stock update, mark notified, zuivel order proposed, zuivel order waiting for mark approval, no order sent",
+  "tests": ["FR-ORD-03", "NFR-CTL-01", "NFR-SEC-01"]
+}
 ]
