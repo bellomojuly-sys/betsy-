@@ -16,5 +16,6 @@ Decisions so far (copies of the Notion pages, which stay the source of truth):
 | --- | --- | --- | --- |
 | [0001](0001-niche.md) | Which businesses does Betsy serve, and why independent restaurants in Eindhoven? | G00 | 16 Nov 2026 |
 | [0002](0002-stack.md) | Which stack does Betsy start with? (Python + LangGraph) | G00 | 30 Nov 2026 |
+| [0003](0003-one-agent.md) | Why does Betsy start as one agent? | G01 | 8 Dec 2026 |
 
 Still to copy: positioning of Betsy ("What makes Betsy different from existing tools?", G00, 30 Nov).

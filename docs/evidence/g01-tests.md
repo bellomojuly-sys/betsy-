@@ -50,6 +50,6 @@ Run by the owner on 7 December 2026, around 21:30.
 | Issue | Effect | Status |
 |---|---|---|
 | The parser merges "cream 2L milk plenty" (SM-V01) into one item | `test_items_read_correctly`: 13/18 items correct, below the 90% target (FR-STK-01). The check turns the merged item into a question, so nothing wrong is ordered | Open: model choice in G03 |
-| Parser + agent take 30.4 s together | At the NFR-PRF-01 limit (≤ 30 s per proposal); the agent alone takes 14.4 s | Open: owner decides how to count |
+| Parser + agent take 30.4 s together | Counts as one proposal (owner, 8 Dec): just over the NFR-PRF-01 limit (≤ 30 s per proposal); the agent alone takes 14.4 s | Open: model choice in G03 |
 | A wrong but existing product ID from the parser is accepted | The check only catches unknown IDs and merged items | Open: to test with unknown products |
 | The model sometimes calls a tool it does not need | Slower, no wrong result | Accepted |

@@ -18,16 +18,16 @@ Goal: choose a stack and be able to explain why.
 - [x] Repo with docs/ROADMAP.md (25 Nov)
 - [x] Two mock restaurant profiles (25 Nov)
 
-## G01 One agent · 1–5 Dec 2026 · *in progress*
+## G01 One agent · 1–5 Dec 2026 · *closed 8 Dec*
 
 Goal: agent loop, tool calling, structured output, human approval.
 
 - [x] Study: LLM call vs workflow vs agent; tool calling with JSON schema; structured output; the loop and when it stops; human approval
 - [x] Explain back + check questions
 - [x] Build: stock message parser
-- [ ] Build: order proposal per supplier with a reason; approve / edit / reject
-- [ ] Tests green, evidence saved, merged to main
-- [ ] Gate + Decision Log: why does Betsy start as one agent?
+- [x] Build: order proposal per supplier with a reason; approve / edit / reject
+- [x] Tests green, evidence saved, merged to main
+- [x] Gate + Decision Log: why does Betsy start as one agent?
 
 ## G02 MCP + RAG · 8–12 Dec 2026
 

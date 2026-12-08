@@ -71,3 +71,11 @@ supplier) and record it here.
 - **Model for G01: a local model through Ollama** (free, runs on the owner's computer, no restaurant data
   leaves the machine). The model stays one line of configuration; the comparison between models is done
   in G03 as planned, and decides whether Ollama stays.
+
+## Update · 8 December 2026 (end of G01)
+
+- **G01 build time: about 6 hours**, against the 4.5 planned (1.5 hours over).
+- **Small version:** on 7 December the owner chose to build for one supplier only (Zuivel Direct),
+  as foreseen in the risk above.
+- **Verified in G01:** approval without hand-written state code (`interrupt()` + checkpointer).
+  Still to verify: trace per step (G03), model as configuration (G03), MCP (G02).
