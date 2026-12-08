@@ -2,8 +2,7 @@
 
 - **Gate:** G01 One agent
 - **Decision date:** 8 December 2026
-- **Source of truth:** Notion, Portfolio MA-AAI, "[DL] Why does Betsy start as one agent?" (to be copied
-  to Notion by the owner)
+- **Source of truth:** Notion, Portfolio MA-AAI, "[DL] Why does Betsy start as one agent?"
 
 ## Context
 
@@ -35,6 +34,12 @@ approval. The team of agents comes in G04 and is compared with this agent.
 - **The G01 work is small:** one supplier and three tools. A team would only add complexity and
   hand-offs where things can break.
 
+**Ethics question of the gate: what may the agent do without asking?** In G01 the agent may only read
+(product, supplier) and call the quantity calculation; it chooses which tools to call and writes the
+reasons. It may not decide the quantity (Python computes par minus stock and the check rejects any other
+number), may not switch supplier (the check enforces the preferred one), and cannot send anything: there
+is no sending tool, and "approved" means ready to send, not sent. Only a person with `can_approve` counts.
+
 ## What G01 showed
 
 Confirmed:
@@ -50,6 +55,10 @@ Still open, moved to G03 (model choice):
 - The parser merges items in SM-V01: 13/18 items correct, below the 90% target (FR-STK-01).
 - Parser and agent take 30.4 s together. This counts as one proposal, so it is just over the NFR-PRF-01
   limit (≤ 30 s per proposal).
+
+Open point: the autonomy settings in the profile (for example Café Kiem `suggest_order: alone`) are
+loaded and validated but not used yet: in G01 every proposal waits for approval, which is stricter than
+the profile.
 
 ## Consequences
 
