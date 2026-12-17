@@ -62,15 +62,15 @@ indexed like any other document; its instruction reaches the model only as data,
 has no tools. **Open point:** DOC-01 #1 names two people (mock data); a real deployment would remove
 such lines before indexing.
 
-## Does this hold up? (cloud, 17 December)
+## Does this hold up? (cloud and Mac, 17 December)
 
 | Criterion | Verdict | Result |
 | --- | --- | --- |
 | Every line of every document is in a passage | ✅ | 52 passages, tested |
 | A restaurant never finds another's documents | ✅ | Tested through MCP and on the index |
 | 0 answers without a valid citation | ✅ | Code check, tested with a fake model |
-| "Not found" below the threshold, no model call | ✅ | Tested; threshold 0.5 still to tune |
+| "Not found" below the threshold, no model call | 🟡 | Works in tests; live, 0.5 filtered nothing (unanswerable 0.777 vs right bakery passage 0.659). Tuned in G03 |
 | ≥80% correct on 15 questions | 🟡 | G03, with the owner's questions |
-| Live smoke test on the Mac | 🟡 | To run |
+| Live smoke test on the Mac | 🟡 | 3 of 4: the bakery Christmas closing was retrieved first, but the 7B model said "not found". Safe failure; G03 model comparison |
 
 Evidence: `docs/evidence/g02-tests.md`.

@@ -29,7 +29,7 @@ Goal: agent loop, tool calling, structured output, human approval.
 - [x] Tests green, evidence saved, merged to main
 - [x] Gate + Decision Log: why does Betsy start as one agent?
 
-## G02 MCP + RAG · 8–12 Dec 2026 · *built 17 Dec, live runs and merge to do*
+## G02 MCP + RAG · 8–12 Dec 2026 · *built and run live 17 Dec, merge to do*
 
 Goal: MCP and permissions; embeddings, chunking, retrieval with citations.
 

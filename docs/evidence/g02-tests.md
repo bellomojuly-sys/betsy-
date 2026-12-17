@@ -1,7 +1,7 @@
 # G02 evidence · tests (17 December 2026)
 
 What G02 built, and how it was checked: automated tests in the cloud with fake models and offline
-embeddings. Live runs on the owner's Mac with Ollama are still to do (section 3).
+embeddings, and live runs on the owner's Mac with Ollama (section 3).
 
 ## 1. Automated tests (cloud, no Ollama)
 
@@ -37,17 +37,35 @@ documents in a temporary folder with the offline hash embeddings.
   stops at the model step.
 - After every script the server process is stopped (0 left running).
 
-## 3. Live runs on the Mac (to do)
+## 3. Live runs on the Mac (qwen2.5:7b + nomic-embed-text with Ollama, Python 3.14.7)
 
-```bash
-pip install -e ".[dev]"
-ollama pull nomic-embed-text
-python -m betsy.try_agent bistro-vonk SM-V04 SUP-ZUIVEL
-python -m betsy.ingest
-python -m betsy.try_supplier_qa bistro-vonk "What is the minimum order at Zuivel Direct?"
-python -m pytest -s tests/test_agent_live.py tests/test_supplier_qa_live.py
-```
+Run by the owner on 17 December 2026, around 14:30. Screenshots: Notion, Portfolio MA-AAI,
+"Betsy — G02 live runs on the Mac (MCP server + supplier knowledge base)".
 
-To record: whether the order agent still proposes cream 6 with tool results as MCP content blocks;
-the scores of the passages (to tune `BETSY_RAG_MIN_SCORE`, first guess 0.5); whether the three
-smoke questions cite the right document and the unanswerable one gets "not found".
+- `python -m betsy.ingest`: 52 passages indexed.
+- `python -m betsy.try_supplier_qa bistro-vonk "What is the minimum order at Zuivel Direct?"`: gets only
+  `search_supplier_docs`; passages DOC-08 #2 (0.813), #3 (0.809), #1 (0.800); answer in 5.4 s,
+  "EUR 50 for restaurants", citation DOC-08 #2.
+- `python -m pytest -s tests/test_agent_live.py tests/test_supplier_qa_live.py`: **5 passed, 1 failed** in 38.7 s.
+
+**Order agent through MCP:** Bistro Vonk cream 6 and Café Kiem milk 20, ready in 3 model calls each,
+as in G01. The tool results as MCP content blocks did not change the behaviour.
+
+**Supplier questions (smoke checks):**
+
+| Question | Best passages (score) | Result |
+|---|---|---|
+| Vonk: minimum order at Zuivel Direct? | DOC-08 #2 0.813, #3 0.809, #1 0.800 | ✅ EUR 50, DOC-08 #2 |
+| Vonk: until when are Hendriks' meat prices fixed? | DOC-03 #2 0.804, #5 0.764, #1 0.755 | ✅ 31 March 2027, DOC-03 #2 |
+| Kiem: when is the bakery closed at Christmas? | DOC-10 #4 0.659, DOC-09 #1 0.638, DOC-09 #5 0.613 | ❌ right passage first, model says "not found" |
+| Vonk: does Zuivel Direct sell oat milk? (not in the documents) | DOC-08 #2 0.777, #3 0.759, #4 0.700 | ✅ "not found" (by the model) |
+
+**What this shows:**
+- Retrieval puts the passage with the answer first in every answerable question.
+- The bakery miss is the model: probably "bakery" vs "Bakkerij" (Dutch) for a 7B model. A safe failure
+  (nothing invented). Kept for the G03 model comparison; the test was not changed to pass.
+- The threshold 0.5 filtered nothing: the unanswerable question (0.777) scored higher than the right
+  bakery passage (0.659). A threshold can only catch off-topic questions; it is tuned in G03.
+
+**Setup notes:** the venv had to be rebuilt (the folder had moved); `chromadb` needs `onnxruntime`,
+which has no build for Python 3.15 yet, so the venv uses Python 3.14.

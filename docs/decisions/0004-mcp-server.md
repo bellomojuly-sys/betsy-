@@ -65,7 +65,7 @@ in the resource read by code.
 **Limit:** the restaurant header is trusted, with no login. Acceptable on localhost with mock data;
 in production it would be a verified token that maps to one restaurant.
 
-## Does this hold up? (cloud, 17 December)
+## Does this hold up? (cloud and Mac, 17 December)
 
 | Criterion | Verdict | Result |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ in production it would be a verified token that maps to one restaurant.
 | Read-only tools, exact list (NFR-SEC-02) | ✅ | 4 tools, all read-only; host gives the order agent only its 3 |
 | G01 tests still green | ✅ | Agent and approval tests run through MCP; 137 passed |
 | No access to another restaurant's data | ✅ | Product, profile and documents refused, plain MCP client |
-| Same behaviour with the real model | 🟡 | To run on the Mac |
+| Same behaviour with the real model | ✅ | Mac, qwen2.5:7b: cream 6 and milk 20, as in G01 |
 
 **Changed during the build:** decision 7 became host + server: with the document search as a fourth
 tool, the host hands out tools per user. **Cost seen:** the whole graph became async, and the tests

@@ -28,7 +28,7 @@ data/            mock restaurant profiles, events, supplier documents, scenarios
 
 ## Setup (once)
 
-Needs Python 3.11 or newer.
+Needs Python 3.11 to 3.14 (Chroma needs `onnxruntime`, which has no build for 3.15 yet).
 
 ```bash
 python3 -m venv .venv

@@ -92,3 +92,5 @@ supplier) and record it here.
 - **Database:** still none for stock or history. The original "no database in G00–G03" now has one
   exception, Chroma, a vector store on disk used only for the supplier documents.
 - Details of the MCP server: [0004](0004-mcp-server.md).
+- **Python version (17 December):** `chromadb` needs `onnxruntime`, which has no build for Python 3.15
+  yet. The venv on the Mac uses Python 3.14; the cloud uses 3.13.
