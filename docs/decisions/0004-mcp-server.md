@@ -3,7 +3,6 @@
 - **Gate:** G02 MCP + RAG
 - **Decision date:** 17 December 2026
 - **Source of truth:** Notion, Portfolio MA-AAI, "[DL] MCP or plain tools? How is Betsy's MCP server built?"
-- **Status:** design decided; "Does this hold up?" is filled after the build.
 
 ## Context
 
@@ -65,6 +64,20 @@ in the resource read by code.
 
 **Limit:** the restaurant header is trusted, with no login. Acceptable on localhost with mock data;
 in production it would be a verified token that maps to one restaurant.
+
+## Does this hold up? (cloud, 17 December)
+
+| Criterion | Verdict | Result |
+| --- | --- | --- |
+| 0 direct file reads in agent code (FR-PRF-05) | ✅ | Code scan test; it fails on the G01 code |
+| Read-only tools, exact list (NFR-SEC-02) | ✅ | 4 tools, all read-only; host gives the order agent only its 3 |
+| G01 tests still green | ✅ | Agent and approval tests run through MCP; 137 passed |
+| No access to another restaurant's data | ✅ | Product, profile and documents refused, plain MCP client |
+| Same behaviour with the real model | 🟡 | To run on the Mac |
+
+**Changed during the build:** decision 7 became host + server: with the document search as a fourth
+tool, the host hands out tools per user. **Cost seen:** the whole graph became async, and the tests
+start the server as a separate process.
 
 ## Consequences
 

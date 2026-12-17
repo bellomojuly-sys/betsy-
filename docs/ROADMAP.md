@@ -29,16 +29,16 @@ Goal: agent loop, tool calling, structured output, human approval.
 - [x] Tests green, evidence saved, merged to main
 - [x] Gate + Decision Log: why does Betsy start as one agent?
 
-## G02 MCP + RAG · 8–12 Dec 2026
+## G02 MCP + RAG · 8–12 Dec 2026 · *built 17 Dec, live runs and merge to do*
 
 Goal: MCP and permissions; embeddings, chunking, retrieval with citations.
 
-- [ ] Study: MCP host, client and server; tools vs resources; least privilege and tool poisoning; embeddings; chunking; retrieval with citations
+- [x] Study: MCP host, client and server; tools vs resources; least privilege and tool poisoning; embeddings; chunking; retrieval with citations
 - [ ] Explain back + check questions
-- [ ] Build: small MCP server (profile, stock)
-- [ ] Build: supplier knowledge base (~10 mock documents)
+- [x] Build: small MCP server (profile, stock)
+- [x] Build: supplier knowledge base (~10 mock documents)
 - [ ] Tests green, evidence saved, merged to main
-- [ ] Gate + Decision Log: MCP or plain tools? How to chunk supplier documents?
+- [x] Gate + Decision Log: MCP or plain tools? How to chunk supplier documents? (0004, 0005)
 
 ## G03 Measure · 14–18 Dec 2026 · V1 (check-in 3)
 
