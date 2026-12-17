@@ -79,3 +79,16 @@ supplier) and record it here.
   as foreseen in the risk above.
 - **Verified in G01:** approval without hand-written state code (`interrupt()` + checkpointer).
   Still to verify: trace per step (G03), model as configuration (G03), MCP (G02).
+
+## Update · 17 December 2026 (G02 design)
+
+- **MCP library:** the official Python SDK `mcp` (FastMCP) for the server, `langchain-mcp-adapters`
+  to give the MCP tools to the LangGraph agent. A test uses the plain `mcp` client so the protocol
+  (initialize, list tools, call tool, read resource) stays visible.
+- **MCP transport:** HTTP on localhost, no deploy. One shared server for all restaurants only makes
+  sense over HTTP.
+- **Embeddings and vector store (RAG):** a local embedding model through Ollama, vectors in Chroma.
+  Data stays on the Mac, as with the G01 model.
+- **Database:** still none for stock or history. The original "no database in G00–G03" now has one
+  exception, Chroma, a vector store on disk used only for the supplier documents.
+- Details of the MCP server: [0004](0004-mcp-server.md).

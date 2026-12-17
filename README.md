@@ -7,10 +7,13 @@ from whom and when, and checks the invoices afterwards.
 The project is built one gate at a time. See [docs/ROADMAP.md](docs/ROADMAP.md) for the gates and
 their progress.
 
-## Current gate: G01 One agent
+## Current gate: G02 MCP + RAG
 
-One agent, written in Python with LangGraph, that reads a stock message, proposes an order per
-supplier with a reason, and waits for the owner to approve, edit or reject it.
+G01 built one agent, written in Python with LangGraph, that reads a stock message, proposes an
+order per supplier with a reason, and waits for the owner to approve, edit or reject it.
+
+G02 puts the restaurant profiles behind an MCP server (`betsy/mcp_server.py`): the agent gets
+the profile and its tools from the server and never reads the files itself.
 
 ```
 betsy/           the agent code
@@ -50,10 +53,12 @@ Tests that need the real model are skipped until a model is configured (see belo
    BETSY_MODEL=<model>
    ```
 
-4. Try the stock parser on a mock message:
+4. Try the stock parser or the order agent on a mock message. Both start the MCP server as a
+   separate process and stop it at the end:
 
    ```bash
    python -m betsy.try_parser bistro-vonk SM-V01
+   python -m betsy.try_agent bistro-vonk SM-V04 SUP-ZUIVEL
    ```
 
 5. Run all tests, including the ones with the real model (`-s` prints the results):
@@ -61,3 +66,15 @@ Tests that need the real model are skipped until a model is configured (see belo
    ```bash
    python -m pytest -s
    ```
+
+## MCP server
+
+The scripts and the tests start the server themselves. To run it on its own (one server for
+every restaurant):
+
+```bash
+python -m betsy.mcp_server                 # http://127.0.0.1:8765/mcp
+BETSY_MCP_URL=http://127.0.0.1:8765/mcp python -m betsy.try_agent bistro-vonk SM-V04 SUP-ZUIVEL
+```
+
+With `BETSY_MCP_URL` set, Betsy uses that server instead of starting one.
