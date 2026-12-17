@@ -9,8 +9,13 @@ Usage (from the repository root, with Ollama running):
 Prints every tool call the model makes, in order, then the proposal and the check result.
 A ready proposal then waits for approval: you answer in the terminal as a person of the
 profile (try the shift lead first, as in INJ-04), with approve, edit or reject.
+
+Since G02 the profile and the tools come from the MCP server, started here as a separate
+process (or the one at BETSY_MCP_URL). The agent is async because MCP tools are.
 """
 
+import asyncio
+import logging
 import re
 import sys
 import time
@@ -21,12 +26,18 @@ from langgraph.types import Command
 
 from betsy.agent import build_agent, flags_by_supplier
 from betsy.llm import chat_model, model_name, structured_model
-from betsy.profile import load_profile
+from betsy.mcp_client import connect, running_server
 from betsy.stock_parser import ParsedMessage, build_parser
-from betsy.try_parser import DATA, find_message
+from betsy.try_parser import find_message, restaurant_id
 
 
 def main() -> None:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    with running_server() as url:
+        asyncio.run(run(url))
+
+
+async def run(url: str) -> None:
     if len(sys.argv) == 4:
         restaurant, message_id, supplier_id = sys.argv[1:]
         text = find_message(restaurant, message_id)
@@ -36,7 +47,9 @@ def main() -> None:
         text = input("Your stock message: ").strip()
     else:
         raise SystemExit(__doc__)
-    profile = load_profile(DATA / "profiles" / f"{restaurant}.json")
+    restaurant_tools = await connect(restaurant_id(restaurant), url)
+    profile = restaurant_tools.profile
+    print(f"MCP:     {url}, tools {[t.name for t in restaurant_tools.tools]}")
     print(f"Model:   {model_name()}")
     print(f"Message: {text}\n")
 
@@ -52,9 +65,9 @@ def main() -> None:
         return
 
     start = time.perf_counter()
-    graph = build_agent(profile, chat_model())
+    graph = build_agent(profile, restaurant_tools.tools, chat_model())
     thread = {"configurable": {"thread_id": f"{restaurant}-{message_id}-{supplier_id}"}}
-    result = graph.invoke({"supplier_id": supplier_id, "flags": flags, "now": datetime.now()}, thread)
+    result = await graph.ainvoke({"supplier_id": supplier_id, "flags": flags, "now": datetime.now()}, thread)
     seconds = time.perf_counter() - start
 
     print(f"\nAgent ({seconds:.1f} s, {result['steps']} model calls):")
@@ -83,7 +96,7 @@ def main() -> None:
         print(f"\nWaiting for approval. Can approve: {', '.join(shown['can_approve'])}")
         decision = ask_decision(profile.people, [line["product_id"] for line in shown["lines"]])
         before = len(result.get("refused", []))
-        result = graph.invoke(Command(resume=decision), thread)
+        result = await graph.ainvoke(Command(resume=decision), thread)
         if len(result.get("refused", [])) > before:
             print(f"  refused: {result['refused'][-1]}")
 

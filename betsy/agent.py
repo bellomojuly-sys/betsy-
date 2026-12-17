@@ -25,13 +25,17 @@ who may approve answers.
 The model chooses which tools to call and in which order. It cannot change the rules,
 the calculations, or skip the owner, and there is no tool that sends anything: "approved"
 means ready to send, not sent.
+
+Since G02 the agent reads nothing itself (FR-PRF-05). The profile and the tools come from the
+MCP server through `betsy.mcp_client.connect`; the check calls the same `order_quantity` tool
+the model uses. MCP tools are async, so the graph runs with `ainvoke` (G02 decision 6).
 """
 
 from datetime import date, datetime
 from typing import Annotated, Literal, Protocol, TypedDict
 
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
-from langchain_core.tools import tool
+from langchain_core.tools import BaseTool, tool
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
@@ -42,9 +46,9 @@ from langgraph.types import interrupt
 from pydantic import BaseModel, Field, ValidationError
 
 from betsy.cutoff import next_cutoff
+from betsy.mcp_client import tool_value
 from betsy.profile import Profile
 from betsy.stock_rules import LowStockFlag
-from betsy.tools import make_tools
 
 MAX_STEPS = 8  # model calls per proposal; stops a model that keeps calling tools
 MAX_REASON_WORDS = 25  # FR-ORD-02
@@ -149,14 +153,18 @@ class Decision(BaseModel):
     quantities: dict[str, int] = {}  # edit only: product ID -> new quantity; 0 removes the line
 
 
-def build_agent(profile: Profile, model: ToolCallingModel, checkpointer: BaseCheckpointSaver | None = None):
-    """Build the order agent for one restaurant profile.
+def build_agent(
+    profile: Profile,
+    tools: list[BaseTool],
+    model: ToolCallingModel,
+    checkpointer: BaseCheckpointSaver | None = None,
+):
+    """Build the order agent for one restaurant, from what the MCP server gives (`connect`).
 
     The checkpointer keeps the state while the run waits for approval, so every run needs a
-    thread: `invoke(..., {"configurable": {"thread_id": "..."}})`. Resume it on the same thread
-    with `invoke(Command(resume={"by": ..., "action": ...}), config)`.
+    thread: `await ainvoke(..., {"configurable": {"thread_id": "..."}})`. Resume it on the same
+    thread with `await ainvoke(Command(resume={"by": ..., "action": ...}), config)`.
     """
-    tools = make_tools(profile)
     approvers = {p.id for p in profile.people if p.can_approve}
     order_quantity = next(t for t in tools if t.name == "order_quantity")
     bound = model.bind_tools([*tools, propose_order])
@@ -184,7 +192,7 @@ def build_agent(profile: Profile, model: ToolCallingModel, checkpointer: BaseChe
     def give_up(state: AgentState) -> AgentState:
         return {"status": "failed", "errors": [f"No proposal after {MAX_STEPS} model calls."]}
 
-    def check(state: AgentState) -> AgentState:
+    async def check(state: AgentState) -> AgentState:
         call = next(c for c in state["messages"][-1].tool_calls if c["name"] == "propose_order")
         try:
             proposal = Proposal.model_validate(call["args"])
@@ -207,7 +215,8 @@ def build_agent(profile: Profile, model: ToolCallingModel, checkpointer: BaseChe
                 errors.append(f"{line.product_id} is not a low product of {supplier_id}.")
                 continue
             flag = flags[line.product_id]
-            expected = order_quantity.invoke({"product_id": flag.product_id, "stock": flag.stock})
+            asked = {"product_id": flag.product_id, "stock": flag.stock}
+            expected = tool_value(await order_quantity.ainvoke(asked))
             if line.quantity != expected:
                 errors.append(f"{line.product_id}: quantity {line.quantity}, order_quantity gives {expected}.")
             words = len(line.reason.split())

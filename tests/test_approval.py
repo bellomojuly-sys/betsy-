@@ -14,6 +14,7 @@ from langgraph.types import Command
 from betsy.agent import build_agent, flags_by_supplier
 from betsy.profile import load_profile
 from betsy.stock_rules import below_reorder
+from mcp_helpers import restaurant, run_async
 
 PROFILES = Path(__file__).resolve().parent.parent / "data" / "profiles"
 VONK = load_profile(PROFILES / "bistro-vonk.json")
@@ -55,13 +56,14 @@ def start(profile=VONK, stock=None, lines=(("P-013", 6, CREAM_REASON),)):
     stock = stock or {"P-013": 2}
     flags = flags_by_supplier(below_reorder(profile, stock))["SUP-ZUIVEL"]
     model = ScriptedModel([propose("SUP-ZUIVEL", *lines)])
-    graph = build_agent(profile, model)
-    result = graph.invoke({"supplier_id": "SUP-ZUIVEL", "flags": flags, "now": NOW}, THREAD)
+    served = restaurant(profile.id)  # profile and tools from the MCP server (G02)
+    graph = build_agent(served.profile, served.tools, model)
+    result = run_async(graph.ainvoke({"supplier_id": "SUP-ZUIVEL", "flags": flags, "now": NOW}, THREAD))
     return graph, result, model
 
 
 def answer(graph, **decision):
-    return graph.invoke(Command(resume=decision), THREAD)
+    return run_async(graph.ainvoke(Command(resume=decision), THREAD))
 
 
 def waiting(result) -> bool:

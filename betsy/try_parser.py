@@ -3,23 +3,35 @@
 Usage (from the repository root, with Ollama running):
 
     python -m betsy.try_parser bistro-vonk SM-V01
+
+The profile comes from the MCP server (started here as a separate process, G02); the message
+comes from the mock data, as if it arrived on WhatsApp.
 """
 
 import json
+import logging
 import sys
 import time
 from pathlib import Path
 
 from betsy.llm import model_name, structured_model
-from betsy.profile import load_profile
+from betsy.mcp_client import connect_sync, running_server
 from betsy.stock_parser import ParsedMessage, build_parser
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
+def events(restaurant: str) -> dict:
+    return json.loads((DATA / "events" / f"{restaurant}-events.json").read_text(encoding="utf-8"))
+
+
+def restaurant_id(restaurant: str) -> str:
+    """"bistro-vonk" -> "R-VONK", from the mock data of that restaurant."""
+    return events(restaurant)["restaurant"]
+
+
 def find_message(restaurant: str, message_id: str) -> str:
-    events = json.loads((DATA / "events" / f"{restaurant}-events.json").read_text(encoding="utf-8"))
-    for m in events["stock_messages"]:
+    for m in events(restaurant)["stock_messages"]:
         if m["id"] == message_id:
             return m["text"]
     raise SystemExit(f"Message {message_id} not found for {restaurant}")
@@ -29,8 +41,10 @@ def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit(__doc__)
     restaurant, message_id = sys.argv[1], sys.argv[2]
-    profile = load_profile(DATA / "profiles" / f"{restaurant}.json")
     text = find_message(restaurant, message_id)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    with running_server() as url:
+        profile = connect_sync(restaurant_id(restaurant), url).profile
     names = {p.id: f"{p.name} ({p.unit})" for p in profile.products}
 
     parser = build_parser(profile, structured_model(ParsedMessage))

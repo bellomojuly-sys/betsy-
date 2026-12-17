@@ -1,12 +1,14 @@
 [project]
 name = "betsy"
 version = "0.1.0"
-description = "An AI procurement assistant for independent restaurants (G01: one agent)."
+description = "An AI procurement assistant for independent restaurants (G02: MCP + RAG)."
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7",
     "langgraph>=1.0",
     "langchain-ollama>=1.0",
+    "mcp>=1.30,<2",
+    "langchain-mcp-adapters>=0.3",
 ]
 
 [project.optional-dependencies]

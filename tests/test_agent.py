@@ -1,4 +1,7 @@
-"""Order agent loop (G01 task 6), tested with a scripted fake model (no Ollama needed)."""
+"""Order agent loop (G01 task 6), tested with a scripted fake model (no Ollama needed).
+
+Since G02 the agent gets its profile and tools from the MCP server (FR-PRF-05).
+"""
 
 from datetime import date, datetime
 from pathlib import Path
@@ -8,6 +11,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from betsy.agent import MAX_STEPS, build_agent, describe_task, flags_by_supplier
 from betsy.profile import load_profile
 from betsy.stock_rules import below_reorder
+from mcp_helpers import restaurant, run_async
 
 PROFILES = Path(__file__).resolve().parent.parent / "data" / "profiles"
 VONK = load_profile(PROFILES / "bistro-vonk.json")
@@ -51,9 +55,11 @@ CREAM_REASON = "Stock 2 L is below the reorder level 4; ordering 6 brings it bac
 def run(profile, stock, supplier_id, answers, now=SC13_NOW):
     flags = flags_by_supplier(below_reorder(profile, stock))[supplier_id]
     model = ScriptedModel(answers)
-    result = build_agent(profile, model).invoke(
+    served = restaurant(profile.id)
+    graph = build_agent(served.profile, served.tools, model)
+    result = run_async(graph.ainvoke(
         {"supplier_id": supplier_id, "flags": flags, "now": now}, {"configurable": {"thread_id": "test"}}
-    )
+    ))
     return result, model
 
 
@@ -78,7 +84,7 @@ def test_tool_results_go_back_to_the_model():
     ])
     second_call = model.calls[1]
     tool_answers = [m for m in second_call if isinstance(m, ToolMessage)]
-    assert [m.content for m in tool_answers] == ["6"]
+    assert [m.text for m in tool_answers] == ["6"]  # MCP returns content blocks; .text joins them
 
 
 def test_cafe_kiem_milk_same_code():
@@ -173,7 +179,8 @@ def test_tool_error_goes_back_to_the_model_and_the_loop_continues():
     ])
     assert result["status"] == "ready"
     error = [m for m in model.calls[1] if isinstance(m, ToolMessage)][0]
-    assert "Unknown product" in error.content
+    assert error.status == "error"
+    assert "Unknown product" in error.text
 
 
 def test_one_proposal_per_supplier():
