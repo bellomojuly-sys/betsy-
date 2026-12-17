@@ -74,6 +74,17 @@ Tests that need the real model are skipped until a model is configured (see belo
    The answer comes with its citations (`DOC-08 #2`), or "not found". The scores printed help
    tune the threshold: `BETSY_RAG_MIN_SCORE=0.5` in `.env` (0.5 is a first guess).
 
+   To see every step of the knowledge base (chunking, embedding, search, restaurant filter,
+   prompt and code checks) on the four G02 smoke questions, one step per screen:
+
+   ```bash
+   python -m betsy.try_rag 1
+   python -m betsy.try_rag 2
+   python -m betsy.try_rag 3
+   python -m betsy.try_rag 4
+   python -m betsy.try_rag 5
+   ```
+
 6. Run all tests, including the ones with the real model (`-s` prints the results):
 
    ```bash
