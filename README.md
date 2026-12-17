@@ -13,7 +13,9 @@ G01 built one agent, written in Python with LangGraph, that reads a stock messag
 order per supplier with a reason, and waits for the owner to approve, edit or reject it.
 
 G02 puts the restaurant profiles behind an MCP server (`betsy/mcp_server.py`): the agent gets
-the profile and its tools from the server and never reads the files itself.
+the profile and its tools from the server and never reads the files itself. It also adds a
+supplier knowledge base: the documents in `data/docs/` are chunked, embedded with a local model
+and stored in Chroma; questions about suppliers are answered with a citation, or "not found".
 
 ```
 betsy/           the agent code
@@ -61,7 +63,18 @@ Tests that need the real model are skipped until a model is configured (see belo
    python -m betsy.try_agent bistro-vonk SM-V04 SUP-ZUIVEL
    ```
 
-5. Run all tests, including the ones with the real model (`-s` prints the results):
+5. Supplier questions: pull the embedding model, build the index once, then ask.
+
+   ```bash
+   ollama pull nomic-embed-text
+   python -m betsy.ingest
+   python -m betsy.try_supplier_qa bistro-vonk "What is the minimum order at Zuivel Direct?"
+   ```
+
+   The answer comes with its citations (`DOC-08 #2`), or "not found". The scores printed help
+   tune the threshold: `BETSY_RAG_MIN_SCORE=0.5` in `.env` (0.5 is a first guess).
+
+6. Run all tests, including the ones with the real model (`-s` prints the results):
 
    ```bash
    python -m pytest -s

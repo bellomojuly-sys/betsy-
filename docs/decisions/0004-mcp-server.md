@@ -38,6 +38,13 @@ still makes sense if Betsy serves many restaurants?
 
 ## Why
 
+- **MCP or plain tools?** MCP is not needed to reuse tools: inside one Python program a module that
+  every agent imports already does that (G01 had `make_tools`). MCP separates the owner of the data
+  and tools from whoever uses them: one place that reads the profiles and checks access (restaurant
+  header, read-only, other restaurant's data refused), open to any host that speaks MCP (Betsy,
+  Claude Desktop, n8n in G05), and tools that hosts discover with `list_tools`. The cost is an extra
+  process, network calls and async code. The server offers tools; which tools each agent gets is
+  decided by the host, so least privilege still has to be applied per agent in G04 (NFR-SEC-02).
 - **Tool vs resource (1, 2).** A tool is called by the model when it decides; a resource is read by
   the application when the code decides. The graph code needs the whole profile on every run, so for
   the code it is a resource. The model only needs pieces, so it gets small tools: it never sees people

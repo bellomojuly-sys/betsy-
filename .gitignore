@@ -12,3 +12,6 @@ Thumbs.db
 __pycache__/
 *.egg-info/
 .pytest_cache/
+
+# Supplier knowledge base index (rebuilt with python -m betsy.ingest)
+.chroma/

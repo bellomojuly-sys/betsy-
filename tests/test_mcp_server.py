@@ -12,13 +12,14 @@ import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from betsy.mcp_client import ORDER_AGENT_TOOLS, SUPPLIER_QA_TOOLS, connect_sync
 from betsy.mcp_server import RESTAURANT_HEADER
 from betsy.profile import load_profile
 from mcp_helpers import restaurant, run_async
 
 ROOT = Path(__file__).resolve().parent.parent
 VONK = load_profile(ROOT / "data" / "profiles" / "bistro-vonk.json")
-ORDER_TOOLS = {"product_info", "order_quantity", "supplier_info"}
+SERVER_TOOLS = {"product_info", "order_quantity", "supplier_info", "search_supplier_docs"}
 
 
 async def with_session(url, restaurant_id, work):
@@ -49,7 +50,7 @@ def test_handshake_list_tools_and_call_one(mcp_server):
         return listed, called
 
     listed, called = session(mcp_server, "R-VONK", work)
-    assert {t.name for t in listed.tools} == ORDER_TOOLS
+    assert {t.name for t in listed.tools} == SERVER_TOOLS
     assert not called.isError
     assert text(called) == "6"  # SC-01: cream par 8, stock 2 -> 6
 
@@ -71,7 +72,7 @@ def test_exact_tool_list_all_read_only_and_described(mcp_server):
         return (await s.list_tools()).tools
 
     listed = session(mcp_server, "R-VONK", work)
-    assert {t.name for t in listed} == ORDER_TOOLS  # a new tool must be added here on purpose
+    assert {t.name for t in listed} == SERVER_TOOLS  # a new tool must be added here on purpose
     for t in listed:
         assert t.annotations.readOnlyHint is True, t.name
         assert t.annotations.destructiveHint is False, t.name
@@ -98,6 +99,13 @@ def test_tools_return_no_people_data(mcp_server):
     everything = json.dumps([product, supplier])
     for person in VONK.people:
         assert person.name not in everything and person.id not in everything
+
+
+def test_host_gives_each_user_only_its_tools(mcp_server):
+    # The server offers 4 tools; the host hands out only what each user needs (NFR-SEC-02).
+    assert {t.name for t in connect_sync("R-VONK").tools} == ORDER_AGENT_TOOLS
+    assert {t.name for t in connect_sync("R-VONK", allowed=SUPPLIER_QA_TOOLS).tools} == {"search_supplier_docs"}
+    assert ORDER_AGENT_TOOLS | SUPPLIER_QA_TOOLS == SERVER_TOOLS
 
 
 # --- one shared server, one restaurant per connection (decision 4) -----------------------
@@ -149,3 +157,34 @@ def test_only_the_server_reads_the_profile_files():
         assert "load_profile" not in code, path.name
         # the folder, written as a path ("data/profiles") or joined (DATA / "profiles")
         assert not re.search(r"""data/profiles|["']profiles["']""", code), path.name
+
+
+# --- search_supplier_docs (block B) ---------------------------------------------------------
+
+
+def search(url, restaurant_id, question):
+    async def work(s):
+        return await s.call_tool("search_supplier_docs", {"question": question})
+
+    result = session(url, restaurant_id, work)
+    assert not result.isError, text(result)
+    return json.loads(text(result))["passages"]
+
+
+def test_search_returns_three_passages_with_citation_ids(mcp_server):
+    passages = search(mcp_server, "R-VONK", "Zuivel Direct minimum order restaurants")
+    assert len(passages) == 3
+    # The hash embeddings only match words: all three are Zuivel passages, #2 is the restaurant one.
+    assert {p["doc_id"] for p in passages} == {"DOC-08"}
+    assert "DOC-08 #2" in [p["chunk_id"] for p in passages]
+    assert [p["score"] for p in passages] == sorted((p["score"] for p in passages), reverse=True)
+    assert set(passages[0]) == {"chunk_id", "doc_id", "supplier", "text", "score"}
+
+
+def test_search_only_finds_the_documents_of_the_connected_restaurant(mcp_server):
+    # Decision 3: DOC-01 is the Van Beek agreement of Bistro Vonk; Café Kiem never finds it.
+    vonk = search(mcp_server, "R-VONK", "Van Beek agreement fresh produce")
+    kiem = search(mcp_server, "R-KIEM", "Van Beek agreement fresh produce")
+    assert vonk[0]["doc_id"] == "DOC-01"
+    kiem_docs = {"DOC-05", "DOC-06", "DOC-07", "DOC-08", "DOC-09", "DOC-10"}
+    assert {p["doc_id"] for p in kiem} <= kiem_docs
